@@ -39,24 +39,38 @@ const pageSize = 400;
 const maxDiffLength = 120_000;
 const severityOptions = ["high", "medium", "low"] as const;
 
+type PreparedReview = (typeof exampleDiffs)[number] & {
+	review: ReviewResponse;
+};
+
 export function ReviewWorkspace({
 	configuredProvider,
+	preparedReviews,
 }: {
 	configuredProvider: ReviewProviderName;
+	preparedReviews?: PreparedReview[];
 }) {
-	const [diff, setDiff] = useState("");
-	const [mode, setMode] = useState<ReviewMode>("general");
-	const [repository, setRepository] = useState("");
-	const [pullRequest, setPullRequest] = useState("");
-	const [review, setReview] = useState<ReviewResponse | null>(null);
-	const [provider, setProvider] = useState<ReviewProviderName | null>(null);
+	const initial = preparedReviews?.[0];
+	const [selectedExample, setSelectedExample] = useState(0);
+	const [diff, setDiff] = useState(initial?.diff ?? "");
+	const [mode, setMode] = useState<ReviewMode>(initial?.mode ?? "general");
+	const [repository, setRepository] = useState(
+		initial ? "reviewpilot / examples" : "",
+	);
+	const [pullRequest, setPullRequest] = useState(initial?.title ?? "");
+	const [review, setReview] = useState<ReviewResponse | null>(
+		initial?.review ?? null,
+	);
+	const [provider, setProvider] = useState<ReviewProviderName | null>(
+		initial ? "mock" : null,
+	);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
 	const [fileIndex, setFileIndex] = useState(0);
 	const [view, setView] = useState<"changes" | "summary">("changes");
 	const [editing, setEditing] = useState(false);
 	const [severity, setSeverity] = useState<Severity | "all">("all");
-	const [expanded, setExpanded] = useState<number | null>(null);
+	const [expanded, setExpanded] = useState<number | null>(initial ? 0 : null);
 	const [limit, setLimit] = useState(pageSize);
 	const [jump, setJump] = useState<number | null>(null);
 	const [exampleIndex, setExampleIndex] = useState(0);
@@ -193,6 +207,19 @@ export function ReviewWorkspace({
 		setExampleIndex(exampleIndex + 1);
 	}
 
+	function selectPreparedReview(index: number) {
+		const example = preparedReviews?.[index];
+		if (!example) return;
+		updateDiff(example.diff);
+		setSelectedExample(index);
+		setPullRequest(example.title);
+		setMode(example.mode);
+		setReview(example.review);
+		setProvider("mock");
+		setSeverity("all");
+		setExpanded(0);
+	}
+
 	function openFinding(id: number) {
 		setExpanded(id);
 		const button = document.getElementById(`rw-finding-${id}`);
@@ -239,10 +266,16 @@ export function ReviewWorkspace({
 					ReviewPilot <b>AI</b>
 				</Link>
 				<nav aria-label="Primary">
-					<Link href="/" aria-current="page">
+					<Link
+						href="/"
+						aria-current={preparedReviews ? undefined : "page"}
+					>
 						Workspace
 					</Link>
-					<Link href="/examples">
+					<Link
+						href="/examples"
+						aria-current={preparedReviews ? "page" : undefined}
+					>
 						Examples <ArrowUpRight size={13} />
 					</Link>
 				</nav>
@@ -267,36 +300,63 @@ export function ReviewWorkspace({
 								{pullRequest || "Unassigned pull request"}
 							</span>
 						</div>
-						<h1>Review code changes</h1>
+						<h1>
+							{preparedReviews
+								? "Review examples"
+								: "Review code changes"}
+						</h1>
 						<p>
-							Inspect changes, review findings, and assess merge
-							risk.
+							{preparedReviews?.[selectedExample]?.description ??
+								"Inspect changes, review findings, and assess merge risk."}
 						</p>
 					</div>
-					<div className="rw-actions">
-						<button
-							type="button"
-							disabled={loading}
-							onClick={runExample}
-						>
-							<Play size={15} /> Run synthetic example
-						</button>
-						<button
-							type="button"
-							className="rw-primary"
-							disabled={loading}
-							onClick={() =>
-								diff.trim() ? void analyze() : setEditing(true)
-							}
-						>
-							<ScanLine size={16} />
-							{loading
-								? "Analyzing…"
-								: diff.trim()
-									? "Analyze diff"
-									: "Paste diff"}
-						</button>
-					</div>
+					{preparedReviews ? (
+						<label className="rw-example-select">
+							<small>Prepared example</small>
+							<select
+								aria-label="Prepared example"
+								value={selectedExample}
+								onChange={(event) =>
+									selectPreparedReview(
+										Number(event.target.value),
+									)
+								}
+							>
+								{preparedReviews.map((example, index) => (
+									<option key={example.title} value={index}>
+										{example.title}
+									</option>
+								))}
+							</select>
+						</label>
+					) : (
+						<div className="rw-actions">
+							<button
+								type="button"
+								disabled={loading}
+								onClick={runExample}
+							>
+								<Play size={15} /> Run synthetic example
+							</button>
+							<button
+								type="button"
+								className="rw-primary"
+								disabled={loading}
+								onClick={() =>
+									diff.trim()
+										? void analyze()
+										: setEditing(true)
+								}
+							>
+								<ScanLine size={16} />
+								{loading
+									? "Analyzing…"
+									: diff.trim()
+										? "Analyze diff"
+										: "Paste diff"}
+							</button>
+						</div>
+					)}
 				</div>
 
 				<div className="rw-metrics">
@@ -305,7 +365,7 @@ export function ReviewWorkspace({
 						<select
 							aria-label="Review mode"
 							value={mode}
-							disabled={loading}
+							disabled={loading || Boolean(preparedReviews)}
 							onChange={(event) => {
 								setMode(event.target.value as ReviewMode);
 								resetReview();
@@ -490,16 +550,18 @@ export function ReviewWorkspace({
 						) : (
 							<p className="rw-empty">No files loaded</p>
 						)}
-						<button
-							type="button"
-							className="rw-edit"
-							disabled={loading}
-							onClick={() => setEditing(!editing)}
-						>
-							{editing
-								? "Hide diff input"
-								: "Edit diff & context"}
-						</button>
+						{!preparedReviews && (
+							<button
+								type="button"
+								className="rw-edit"
+								disabled={loading}
+								onClick={() => setEditing(!editing)}
+							>
+								{editing
+									? "Hide diff input"
+									: "Edit diff & context"}
+							</button>
+						)}
 					</aside>
 					<section
 						className="rw-panel rw-editor"

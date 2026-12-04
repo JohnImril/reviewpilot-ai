@@ -612,3 +612,17 @@
 		padding-inline: 8px;
 	}
 }
+
+.rw-example-select {
+	display: grid;
+	gap: 5px;
+	width: min(100%, 340px);
+	min-width: 0;
+}
+.rw-example-select select {
+	width: 100%;
+	padding: 8px 12px;
+}
+.rw-metric select:disabled {
+	cursor: default;
+}
