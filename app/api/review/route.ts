@@ -1,3 +1,4 @@
+import { getReviewProviderName } from "@/lib/ai/getReviewProvider";
 import { runReview } from "@/lib/review/runReview";
 import { reviewRequestSchema } from "@/lib/schemas/review";
 
@@ -7,7 +8,9 @@ export async function POST(request: Request) {
 		const { diff, mode } = reviewRequestSchema.parse(body);
 		const review = await runReview({ diff, mode });
 
-		return Response.json(review);
+		return Response.json(review, {
+			headers: { "X-ReviewPilot-Provider": getReviewProviderName() },
+		});
 	} catch (error) {
 		const message =
 			error instanceof Error

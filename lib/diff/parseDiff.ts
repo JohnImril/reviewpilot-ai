@@ -55,12 +55,12 @@ export function parseDiff(diff: string): ParsedDiff {
 
 		if (!currentFile) continue;
 
-		if (rawLine.startsWith("--- ")) {
+		if (!currentHunk && rawLine.startsWith("--- ")) {
 			currentFile.oldPath = parseHeaderPath(rawLine.slice(4));
 			continue;
 		}
 
-		if (rawLine.startsWith("+++ ")) {
+		if (!currentHunk && rawLine.startsWith("+++ ")) {
 			const newPath = parseHeaderPath(rawLine.slice(4));
 			if (newPath) {
 				currentFile.newPath = newPath;
@@ -115,7 +115,8 @@ export function parseDiff(diff: string): ParsedDiff {
 			continue;
 		}
 
-		const content = rawLine.startsWith(" ") ? rawLine.slice(1) : rawLine;
+		if (!rawLine.startsWith(" ")) continue;
+		const content = rawLine.slice(1);
 		currentHunk.lines.push({
 			type: "context",
 			content,
