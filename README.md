@@ -20,14 +20,14 @@ or configure a GitHub App to post reports on your pull requests.
 > heuristics, not an LLM. OpenAI reviews are available when configured on your
 > own deployment. Review output is advisory; the app does not approve or merge PRs.
 
-[![ReviewPilot showing a TypeScript diff beside review findings, a risk score breakdown, and changed-file details](./public/screenshots/review-result.png)](https://reviewpilot-ai-lime.vercel.app/examples)
+[![ReviewPilot workspace showing a split TypeScript diff, inline findings, severity filtering, and a risk score](./public/screenshots/review-result.png)](https://reviewpilot-ai-lime.vercel.app/)
 
 ## Try a review
 
 1. Open the [demo](https://reviewpilot-ai-lime.vercel.app/).
-2. Click **Load Example Diff**, then **Analyze Diff**. No account or API key is needed.
+2. Click **Run synthetic example**. No account or API key is needed.
 3. Inspect the findings, their locations, and the factors behind the risk score.
-   Click **Load Example Diff** again to try the next scenario.
+   Open **Edit diff & context** and use **Load example diff** to try another scenario.
 
 Bundled examples cover React effect dependencies, weak TypeScript typing,
 frontend rendering costs, and dependency changes. The
