@@ -63,14 +63,11 @@ export class OpenAIReviewProvider implements ReviewProvider {
 			}),
 		});
 
-		const payload = (await response.json()) as OpenAIChatCompletionResponse;
-
 		if (!response.ok) {
-			throw new Error(
-				`OpenAI review request failed: ${payload.error?.message ?? response.statusText}`,
-			);
+			throw new Error(`OpenAI review request failed: ${response.status}`);
 		}
 
+		const payload = (await response.json()) as OpenAIChatCompletionResponse;
 		const content = payload.choices?.[0]?.message?.content;
 
 		if (!content) {

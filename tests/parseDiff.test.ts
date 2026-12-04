@@ -103,6 +103,34 @@ describe("parseDiff", () => {
 		});
 	});
 
+	it("distinguishes header-like source lines from file headers", () => {
+		const diff = [
+			"diff --git a/example.txt b/example.txt",
+			"--- a/example.txt",
+			"+++ b/example.txt",
+			"@@ -9 +12 @@",
+			"--- removed",
+			"+++ added",
+			"",
+		].join("\n");
+		const [file] = parseDiff(diff).files;
+		expect(file.newPath).toBe("example.txt");
+		expect(file.hunks[0].lines).toEqual([
+			{
+				type: "delete",
+				content: "-- removed",
+				oldLineNumber: 9,
+				newLineNumber: null,
+			},
+			{
+				type: "add",
+				content: "++ added",
+				oldLineNumber: null,
+				newLineNumber: 12,
+			},
+		]);
+	});
+
 	it("handles empty or invalid diff input gracefully", () => {
 		expect(parseDiff("").files).toEqual([]);
 		expect(parseDiff("not a diff").files).toEqual([]);
